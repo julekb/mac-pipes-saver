@@ -1,0 +1,143 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conduit screensaver mockups</title>
+<meta name="claude:search" content="Live mockups for Conduit, a Mac screensaver in which shiny 3D pipes grow through black space, turn corners and drain away. Switch between three looks (Enamel, Copperworks, Banded), and adjust speed, pipe count, thickness and joints. An original take on the 1990s 3D pipes screensaver genre.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light;--panel:#f3f0e8;--ink:#17181c;--accent:#d8371f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#000;color:var(--ink);font:16px/1.4 Archivo,Helvetica,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+#stage{flex:1;position:relative;background:#000;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#msg{position:absolute;inset:auto 16px 16px;color:#fff;margin:0}
+footer{background:var(--panel);padding:14px max(16px,3vw);display:grid;gap:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+h1{font-size:24px;font-weight:800;line-height:1.05;margin:0}
+#note{margin:0;flex:1 1 220px;font-size:15px}
+button,select{font:600 16px Archivo,Helvetica,sans-serif;min-height:44px;padding:0 14px;border:2px solid var(--ink);background:transparent;color:var(--ink);border-radius:6px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.looks{display:flex;gap:8px;flex-wrap:wrap}
+label{display:flex;align-items:center;gap:8px;font-size:15px;min-height:44px}
+input{accent-color:var(--accent);width:110px;height:44px}
+@media(max-width:600px){button,select{padding:0 10px}input{width:84px}.row{gap:6px 12px}#note{flex-basis:100%}label{min-height:36px}input{height:36px}}
+</style></head><body>
+<div id="stage"><canvas id="c" aria-label="Animated 3D pipes"></canvas><p id="msg">Loading the pipes…</p></div>
+<footer>
+<div class="row"><h1>Conduit</h1><div class="looks" id="looks"></div><p id="note"></p></div>
+<div class="row">
+<label for="speed">Speed <input type="range" id="speed" min="1" max="40" value="14"></label>
+<label for="count">Pipes at once <input type="range" id="count" min="1" max="8" value="3"></label>
+<label for="thick">Thickness <input type="range" id="thick" min="12" max="30" value="20"></label>
+<label for="joint">Joints <select id="joint"><option value="own">This look’s own</option><option value="elbow">Smooth bends</option><option value="ball">Round</option><option value="mix">Mixed</option></select></label>
+<button id="play">Pause</button><button id="again">New scene</button><button id="full">Full screen</button>
+</div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i), V=(x,y,z)=>new THREE.Vector3(x,y,z), pick=a=>a[Math.random()*a.length|0];
+// Each look: palette, highlight, shininess and how corners are built.
+const LOOKS={
+ enamel:{name:'Enamel',joint:'mix',spec:0xffffff,shine:70,colors:[0xe2452b,0xf08a24,0xf2c230,0x1fa37a,0x2f62d9,0x8a3f9e,0xe9e4d6,0x35b5c9],
+  note:'Glossy painted pipes with bends and round joints. The most nostalgic of the three.'},
+ copper:{name:'Copperworks',joint:'flange',spec:0xffd9a8,shine:38,colors:[0xb8622f,0xc9973a,0x8d4a2c,0x9aa0a6,0x5f8f7f],
+  note:'Copper, brass, steel and verdigris, with hex nuts at every bend.'},
+ band:{name:'Banded',joint:'block',spec:0x555555,shine:12,colors:[0xf26b5e,0xf5b83d,0x5cc8a8,0x6f8ff0,0xf39ac0],
+  note:'Soft matte pipes with white bands and block corners. The most modern.'}};
+const DIRS=[V(1,0,0),V(-1,0,0),V(0,1,0),V(0,-1,0),V(0,0,1),V(0,0,-1)], UP=V(0,1,0), B=.32, MAX=9000;
+let S={look:'enamel',speed:14,count:3,thick:20,joint:'own'};
+try{S={...S,...JSON.parse(localStorage.conduit||'{}')}}catch(e){}
+if(!LOOKS[S.look])S.look='enamel';
+let playing=!matchMedia('(prefers-reduced-motion:reduce)').matches;
+const renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});
+const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(48,1,.1,100), world=new THREE.Group();
+scene.background=new THREE.Color(0); scene.fog=new THREE.Fog(0,13,36); scene.add(world);
+scene.add(new THREE.AmbientLight(0xffffff,.28));
+const key=new THREE.DirectionalLight(0xffffff,.95); key.position.set(-5,8,9); scene.add(key);
+const rim=new THREE.DirectionalLight(0xffffff,.25); rim.position.set(7,-4,3); scene.add(rim);
+let kit={}, pieces=[], N, used, pipes, mode, timer, cells;
+const ZERO=new THREE.Matrix4().makeScale(0,0,0), m4=new THREE.Matrix4(), q=new THREE.Quaternion(), col=new THREE.Color();
+
+function build(){
+ for(const k in kit){world.remove(kit[k]);kit[k].geometry.dispose();kit[k].material.dispose()}
+ const L=LOOKS[S.look], r=S.thick/100;
+ const geo={cyl:new THREE.CylinderGeometry(r,r,1,20,1,true).translate(0,.5,0),
+  elbow:new THREE.TorusGeometry(B,r,16,10,Math.PI/2), ball:new THREE.SphereGeometry(r*1.42,24,16),
+  cap:new THREE.SphereGeometry(r,20,12), nut:new THREE.CylinderGeometry(r*1.5,r*1.5,.15,6).toNonIndexed(),
+  block:new THREE.BoxGeometry(r*2.5,r*2.5,r*2.5), ring:new THREE.CylinderGeometry(r*1.1,r*1.1,.13,20)};
+ geo.nut.computeVertexNormals(); kit={};
+ for(const k in geo){
+  const m=new THREE.InstancedMesh(geo[k],new THREE.MeshPhongMaterial({specular:L.spec,shininess:L.shine}),MAX);
+  m.setColorAt(0,col.set(0xffffff)); m.count=0; m.frustumCulled=false; kit[k]=m; world.add(m)}
+}
+// add() returns a handle so the piece can still grow while it is being laid.
+function add(kind,color){const m=kit[kind]; if(m.count>=MAX)return null; const i=m.count++;
+ m.setColorAt(i,col.set(color)); m.instanceColor.needsUpdate=true; const p={m,i}; pieces.push(p); put(p,ZERO); return p}
+function put(p,mat){if(p){p.m.setMatrixAt(p.i,mat);p.m.instanceMatrix.needsUpdate=true}}
+const along=(p,at,d,len)=>put(p,m4.compose(at,q.setFromUnitVectors(UP,d),V(1,Math.max(len,.001),1)));
+const id=p=>p.x+','+p.y+','+p.z;
+const free=p=>p.x>=0&&p.y>=0&&p.z>=0&&p.x<N.x&&p.y<N.y&&p.z<N.z&&!used.has(id(p));
+
+function reset(){
+ size(); pieces=[]; for(const k in kit)kit[k].count=0;
+ const a=innerWidth?cam.aspect:1.6; N=V(Math.max(9,Math.ceil(13*a)),13,11);
+ used=new Set(); pipes=[]; cells=0; mode='grow'; timer=0;
+ world.rotation.set((Math.random()-.5)*.3,(Math.random()-.5)*.9,0);
+}
+function spawn(){
+ for(let t=0;t<80;t++){const p=V(Math.random()*N.x|0,Math.random()*N.y|0,Math.random()*N.z|0); if(!free(p))continue;
+  const o=DIRS.filter(d=>free(p.clone().add(d))); if(!o.length)continue;
+  const used_=pipes.map(x=>x.color), all=LOOKS[S.look].colors, left=all.filter(c=>!used_.includes(c));
+  const d=pick(o), pipe={p,d,color:pick(left.length?left:all),len:0,max:40+Math.random()*90,parts:[],t:0};
+  used.add(id(p)); const c=pos(p); put(add(S.look==='band'?'block':'ball',pipe.color),m4.makeTranslation(c.x,c.y,c.z));
+  const s=add('cyl',pipe.color); pipe.parts=[{a:0,b:1,f:k=>along(s,c,d,.5*k)}]; pipe.next=d; return pipe}
+ return null}
+const pos=p=>V(p.x-(N.x-1)/2,p.y-(N.y-1)/2,p.z-(N.z-1)/2);
+function advance(P){ // enter the next cell; decide straight or turn before drawing it
+ const p=P.p.clone().add(P.next); if(!free(p)||P.len++>P.max){end(P);return false}
+ const d=P.next; used.add(id(p)); cells++; P.p=p;
+ const o=DIRS.filter(x=>x.dot(d)===0&&free(p.clone().add(x))), ok=free(p.clone().add(d));
+ const n=ok&&(Math.random()<.68||!o.length)?d:o.length?pick(o):d; P.next=n;
+ const c=pos(p), from=c.clone().addScaledVector(d,-.5), color=P.color, L=LOOKS[S.look];
+ if(n===d){const s=add('cyl',color); P.parts=[{a:0,b:1,f:k=>along(s,from,d,k)}];
+  if(S.look==='band'&&P.len%3===0){const r=add('ring',0xf7f4ec); P.parts.push({a:.5,b:.5,f:()=>along(r,c,d,1)})}
+  return true}
+ let j=S.joint==='own'?L.joint:S.joint; if(j==='mix')j=Math.random()<.5?'elbow':'ball';
+ const bend=j==='elbow'||j==='flange', g=bend?B:0, s1=add('cyl',color), s2=add('cyl',color), o1=c.clone().addScaledVector(n,g), parts=[{a:0,b:.45,f:k=>along(s1,from,d,(.5-g)*k)}];
+ const e=add(bend?'elbow':j,color), x=n.clone().negate(), z=x.clone().cross(d);
+ const em=bend?new THREE.Matrix4().makeBasis(x,d,z).setPosition(c.clone().addScaledVector(d,-B).addScaledVector(n,B)):new THREE.Matrix4().setPosition(c);
+ parts.push({a:.45,b:.45,f:()=>put(e,em)});
+ if(j==='flange')for(const [at,ax] of [[c.clone().addScaledVector(d,-B),d],[o1,n]]){const u=add('nut',color);parts.push({a:.45,b:.45,f:()=>along(u,at,ax,1)})}
+ parts.push({a:.55,b:1,f:k=>along(s2,o1,n,(.5-g)*k)}); P.parts=parts; return true}
+function end(P){const c=pos(P.p).addScaledVector(P.next,.5); put(add('cap',P.color),m4.makeTranslation(c.x,c.y,c.z)); P.dead=true}
+function draw(P){for(const s of P.parts){if(P.t>=s.a)s.f(s.b>s.a?Math.min(1,(P.t-s.a)/(s.b-s.a)):1)}}
+function step(dt){
+ if(mode==='grow'){
+  const full=cells>N.x*N.y*N.z*.2;
+  while(!full&&pipes.length<S.count){const p=spawn(); if(!p)break; pipes.push(p)}
+  for(const P of pipes){P.t+=dt*S.speed; let guard=0;
+   while(P.t>=1&&!P.dead&&guard++<50){const t=P.t; P.t=1; draw(P); P.t=t-1; if(full){end(P);break} if(!advance(P))break; }
+   if(!P.dead)draw(P)}
+  pipes=pipes.filter(P=>!P.dead); if(full&&!pipes.length){mode='hold';timer=0}
+ }else if(mode==='hold'){if((timer+=dt)>3){mode='drain';timer=0}}
+ else{ // drain in the order the pipes were laid
+  const from=timer|0; timer+=dt*pieces.length/2.2; for(let i=from;i<Math.min(timer|0,pieces.length);i++)put(pieces[i],ZERO);
+  if(timer>=pieces.length)reset()}
+}
+function size(){const b=$('stage').getBoundingClientRect(); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setSize(b.width,b.height,false); cam.aspect=b.width/Math.max(b.height,1); cam.position.set(0,0,18.5); cam.updateProjectionMatrix()}
+function settle(){for(let i=0;i<4000&&mode==='grow';i++)step(.05)}
+function restart(){build();reset(); if(!playing)settle(); renderer.render(scene,cam)}
+function ui(){$('looks').innerHTML=Object.entries(LOOKS).map(([k,l])=>`<button id="look-${k}" data-k="${k}" aria-pressed="${k===S.look}">${l.name}</button>`).join('');
+ $('note').textContent=LOOKS[S.look].note; for(const k of['speed','count','thick','joint'])$(k).value=S[k]; $('play').textContent=playing?'Pause':'Play'}
+function save(){try{localStorage.conduit=JSON.stringify(S)}catch(e){}}
+$('looks').onclick=e=>{const k=e.target.dataset.k;if(k){S.look=k;save();ui();$('look-'+k).focus();restart()}};
+for(const k of['speed','count'])$(k).oninput=e=>{S[k]=+e.target.value;save()};
+$('thick').onchange=e=>{S.thick=+e.target.value;save();restart()};
+$('joint').onchange=e=>{S.joint=e.target.value;save();restart()};
+$('play').onclick=()=>{playing=!playing;ui()}; $('again').onclick=restart;
+$('full').onclick=()=>$('stage').requestFullscreen?.().catch(()=>{$('note').textContent='Full screen is not available here.'});
+const ro=new ResizeObserver(()=>{size();renderer.render(scene,cam)}); ro.observe($('stage'));
+let last=0; function frame(t){const dt=Math.min((t-last)/1000,.05);last=t;if(playing){step(dt);renderer.render(scene,cam)}requestAnimationFrame(frame)}
+ui();restart();$('msg').remove();requestAnimationFrame(frame);
+}
+</script></body></html>
