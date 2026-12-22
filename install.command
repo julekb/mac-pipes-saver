@@ -16,13 +16,13 @@ mkdir -p "$saver/Contents/MacOS"
 cp Info.plist "$saver/Contents/Info.plist"
 sdk="$(xcrun --sdk macosx --show-sdk-path)"
 
-for arch in arm64 x86_64; do
-  echo "Building for $arch..."
-  xcrun swiftc -O -swift-version 5 -sdk "$sdk" -target "$arch-apple-macos12.0" \
-    -module-name Conduit -emit-library -o "build/Conduit-$arch" Sources/*.swift \
-    -framework AppKit -framework SceneKit -framework ScreenSaver
-done
-xcrun lipo -create build/Conduit-arm64 build/Conduit-x86_64 -output "$saver/Contents/MacOS/Conduit"
+# Build only for this Mac's own chip: newer Command Line Tools lack the Intel libraries.
+# Ask the hardware, as `uname -m` says x86_64 in a Terminal running under Rosetta.
+if [ "$(sysctl -n hw.optional.arm64 2>/dev/null || true)" = 1 ]; then arch=arm64; else arch=x86_64; fi
+echo "Building for $arch..."
+xcrun swiftc -O -swift-version 5 -sdk "$sdk" -target "$arch-apple-macos12.0" \
+  -module-name Conduit -emit-library -o "$saver/Contents/MacOS/Conduit" Sources/*.swift \
+  -framework AppKit -framework SceneKit -framework ScreenSaver
 codesign --force --sign - "$saver"
 
 dest="$HOME/Library/Screen Savers"
