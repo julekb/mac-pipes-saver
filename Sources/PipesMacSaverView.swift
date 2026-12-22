@@ -3,8 +3,8 @@ import SceneKit
 import ScreenSaver
 
 /// The class macOS loads. Its Objective-C name must match NSPrincipalClass in Info.plist.
-@objc(ConduitView)
-final class ConduitView: ScreenSaverView {
+@objc(PipesMacSaverView)
+final class PipesMacSaverView: ScreenSaverView {
     private var sceneView: SCNView?
     private var pipes: PipeScene?
     private var engine: PipeEngine?

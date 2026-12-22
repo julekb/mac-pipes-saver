@@ -3,14 +3,14 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDevelopmentRegion</key><string>en</string>
-	<key>CFBundleExecutable</key><string>Conduit</string>
-	<key>CFBundleIdentifier</key><string>local.conduit.screensaver</string>
+	<key>CFBundleExecutable</key><string>pipes-mac-saver</string>
+	<key>CFBundleIdentifier</key><string>local.pipes-mac-saver</string>
 	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-	<key>CFBundleName</key><string>Conduit</string>
+	<key>CFBundleName</key><string>pipes-mac-saver</string>
 	<key>CFBundlePackageType</key><string>BNDL</string>
 	<key>CFBundleShortVersionString</key><string>1.0</string>
 	<key>CFBundleVersion</key><string>1</string>
 	<key>LSMinimumSystemVersion</key><string>12.0</string>
-	<key>NSPrincipalClass</key><string>ConduitView</string>
+	<key>NSPrincipalClass</key><string>PipesMacSaverView</string>
 </dict>
 </plist>

@@ -1,4 +1,4 @@
-# Conduit
+# pipes-mac-saver
 
 A Mac screensaver: glossy 3D pipes grow through black space, turn at random, then drain away.
 An original take on the 1990s pipes genre. Needs macOS 12 or later.
@@ -16,13 +16,14 @@ Screenshots are from the browser mockup. The Mac version may differ slightly in 
 1. Copy this folder to your Mac.
 2. In Terminal, type `bash ` (with a space), drag `install.command` onto the window and press Return.
 3. If asked, install Apple's Command Line Tools, then repeat step 2.
-4. Open System Settings > Screen Saver and choose Conduit. If it isn't listed, quit and reopen System Settings.
+4. Open System Settings > Screen Saver and choose pipes-mac-saver. If it isn't listed, quit and reopen System Settings.
 
 Options has speed, pipes at once, thickness and joints.
 
-## Remove
+## Uninstall
 
-Delete `Conduit.saver` from `~/Library/Screen Savers`.
+In Terminal, type `bash ` (with a space), drag `uninstall.command` onto the window and press Return.
+This removes the screensaver and its saved options. You can then delete this folder.
 
 ## Mockup
 

@@ -2,7 +2,7 @@ import AppKit
 import ScreenSaver
 
 enum Preferences {
-    private static let store = ScreenSaverDefaults(forModuleWithName: "local.conduit.screensaver")
+    private static let store = ScreenSaverDefaults(forModuleWithName: "local.pipes-mac-saver")
 
     static func load() -> Settings {
         var s = Settings()

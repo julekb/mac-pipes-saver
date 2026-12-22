@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Conduit screensaver mockups</title>
-<meta name="claude:search" content="Live mockups for Conduit, a Mac screensaver in which shiny 3D pipes grow through black space, turn corners and drain away. Switch between three looks (Enamel, Copperworks, Banded), and adjust speed, pipe count, thickness and joints. An original take on the 1990s 3D pipes screensaver genre.">
+<title>pipes-mac-saver screensaver mockups</title>
+<meta name="claude:search" content="Live mockups for pipes-mac-saver, a Mac screensaver in which shiny 3D pipes grow through black space, turn corners and drain away. Switch between three looks (Enamel, Copperworks, Banded), and adjust speed, pipe count, thickness and joints. An original take on the 1990s 3D pipes screensaver genre.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap">
 <style>
 :root{color-scheme:light;--panel:#f3f0e8;--ink:#17181c;--accent:#d8371f}
@@ -24,7 +24,7 @@ input{accent-color:var(--accent);width:110px;height:44px}
 </style></head><body>
 <div id="stage"><canvas id="c" aria-label="Animated 3D pipes"></canvas><p id="msg">Loading the pipes…</p></div>
 <footer>
-<div class="row"><h1>Conduit</h1><div class="looks" id="looks"></div><p id="note"></p></div>
+<div class="row"><h1>pipes-mac-saver</h1><div class="looks" id="looks"></div><p id="note"></p></div>
 <div class="row">
 <label for="speed">Speed <input type="range" id="speed" min="1" max="40" value="14"></label>
 <label for="count">Pipes at once <input type="range" id="count" min="1" max="8" value="3"></label>
@@ -46,7 +46,7 @@ const LOOKS={
   note:'Soft matte pipes with white bands and block corners. The most modern.'}};
 const DIRS=[V(1,0,0),V(-1,0,0),V(0,1,0),V(0,-1,0),V(0,0,1),V(0,0,-1)], UP=V(0,1,0), B=.32, MAX=9000;
 let S={look:'enamel',speed:14,count:3,thick:20,joint:'own'};
-try{S={...S,...JSON.parse(localStorage.conduit||'{}')}}catch(e){}
+try{S={...S,...JSON.parse(localStorage.pipesMacSaver||'{}')}}catch(e){}
 if(!LOOKS[S.look])S.look='enamel';
 let playing=!matchMedia('(prefers-reduced-motion:reduce)').matches;
 const renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});
@@ -129,7 +129,7 @@ function settle(){for(let i=0;i<4000&&mode==='grow';i++)step(.05)}
 function restart(){build();reset(); if(!playing)settle(); renderer.render(scene,cam)}
 function ui(){$('looks').innerHTML=Object.entries(LOOKS).map(([k,l])=>`<button id="look-${k}" data-k="${k}" aria-pressed="${k===S.look}">${l.name}</button>`).join('');
  $('note').textContent=LOOKS[S.look].note; for(const k of['speed','count','thick','joint'])$(k).value=S[k]; $('play').textContent=playing?'Pause':'Play'}
-function save(){try{localStorage.conduit=JSON.stringify(S)}catch(e){}}
+function save(){try{localStorage.pipesMacSaver=JSON.stringify(S)}catch(e){}}
 $('looks').onclick=e=>{const k=e.target.dataset.k;if(k){S.look=k;save();ui();$('look-'+k).focus();restart()}};
 for(const k of['speed','count'])$(k).oninput=e=>{S[k]=+e.target.value;save()};
 $('thick').onchange=e=>{S.thick=+e.target.value;save();restart()};
