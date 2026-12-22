@@ -20,6 +20,11 @@ Screenshots are from the browser mockup. The Mac version may differ slightly in 
 
 Options has speed, pipes at once, thickness and joints.
 
+## Reinstall or update
+
+Run `reinstall.command` the same way. It gets the latest version (if you cloned this repo with git),
+rebuilds it and closes System Settings so the new version loads. Your options are kept.
+
 ## Uninstall
 
 In Terminal, type `bash ` (with a space), drag `uninstall.command` onto the window and press Return.
