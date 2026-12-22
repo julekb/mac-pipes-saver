@@ -4,9 +4,12 @@ import ScreenSaver
 enum Preferences {
     private static let store = ScreenSaverDefaults(forModuleWithName: "local.pipes-mac-saver")
 
+    static let changed = Notification.Name("local.pipes-mac-saver.optionsChanged")
+
     static func load() -> Settings {
         var s = Settings()
         guard let d = store else { return s }
+        d.synchronize() // pick up changes saved by another process
         if d.object(forKey: "speed") != nil { s.speed = min(40, max(1, d.double(forKey: "speed"))) }
         if d.object(forKey: "count") != nil { s.count = min(8, max(1, d.integer(forKey: "count"))) }
         if d.object(forKey: "thickness") != nil { s.thickness = min(0.3, max(0.12, d.double(forKey: "thickness"))) }
@@ -21,23 +24,23 @@ enum Preferences {
         d.set(s.thickness, forKey: "thickness")
         d.set(s.joints.rawValue, forKey: "joints")
         d.synchronize()
+        DistributedNotificationCenter.default().postNotificationName(
+            changed, object: nil, userInfo: nil, deliverImmediately: true)
     }
 }
 
 /// The window behind the Options button in System Settings.
 @MainActor
 final class OptionsSheet: NSObject {
-    private let onSave: () -> Void
+    /// Shared, so it outlives the view that opened it. macOS may discard that view while
+    /// the window is still open, and buttons don't keep their target alive.
+    static let shared = OptionsSheet()
+
     private let speed = NSSlider(value: 14, minValue: 1, maxValue: 40, target: nil, action: nil)
     private let count = NSSlider(value: 3, minValue: 1, maxValue: 8, target: nil, action: nil)
     private let thickness = NSSlider(value: 0.2, minValue: 0.12, maxValue: 0.3, target: nil, action: nil)
     private let joints = NSPopUpButton(frame: .zero, pullsDown: false)
     private lazy var window = makeWindow()
-
-    init(onSave: @escaping () -> Void) {
-        self.onSave = onSave
-        super.init()
-    }
 
     func prepare() -> NSWindow {
         let window = self.window
@@ -83,7 +86,7 @@ final class OptionsSheet: NSObject {
         stack.edgeInsets = NSEdgeInsets(top: 20, left: 20, bottom: 20, right: 20)
 
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 380, height: 230),
-                              styleMask: [.titled], backing: .buffered, defer: true)
+                              styleMask: [.titled], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.contentView = stack
         window.setContentSize(stack.fittingSize)
@@ -100,12 +103,12 @@ final class OptionsSheet: NSObject {
         s.joints = JointStyle(rawValue: joints.indexOfSelectedItem) ?? .mixed
         Preferences.save(s)
         close()
-        onSave()
     }
 
     @objc private func cancel(_ sender: Any?) { close() }
 
     private func close() {
-        if let parent = window.sheetParent { parent.endSheet(window) } else { window.close() }
+        if let parent = window.sheetParent { parent.endSheet(window) } else { NSApp.endSheet(window) }
+        window.orderOut(nil)
     }
 }

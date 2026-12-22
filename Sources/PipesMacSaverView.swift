@@ -9,9 +9,6 @@ final class PipesMacSaverView: ScreenSaverView {
     private var pipes: PipeScene?
     private var engine: PipeEngine?
     private var lastFrame: TimeInterval = 0
-    private lazy var options = OptionsSheet { [weak self] in
-        if let self = self, self.isAnimating { self.rebuild() }
-    }
 
     override init?(frame: NSRect, isPreview: Bool) {
         super.init(frame: frame, isPreview: isPreview)
@@ -29,6 +26,13 @@ final class PipesMacSaverView: ScreenSaverView {
         // pipes running unseen. This notice is sent when the screensaver is dismissed.
         DistributedNotificationCenter.default().addObserver(
             self, selector: #selector(willStop), name: Notification.Name("com.apple.screensaver.willstop"), object: nil)
+        // Options may be changed from another copy of this view, even in another process.
+        DistributedNotificationCenter.default().addObserver(
+            self, selector: #selector(optionsChanged), name: Preferences.changed, object: nil)
+    }
+
+    @objc private func optionsChanged() {
+        if engine != nil { rebuild() }
     }
 
     deinit { DistributedNotificationCenter.default().removeObserver(self) }
@@ -93,5 +97,5 @@ final class PipesMacSaverView: ScreenSaverView {
     }
 
     override var hasConfigureSheet: Bool { true }
-    override var configureSheet: NSWindow? { options.prepare() }
+    override var configureSheet: NSWindow? { OptionsSheet.shared.prepare() }
 }

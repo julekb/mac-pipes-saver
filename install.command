@@ -31,4 +31,4 @@ rm -rf "$dest/pipes-mac-saver.saver"
 rm -rf "$dest/Conduit.saver" # this screensaver's earlier name
 cp -R "$saver" "$dest/"
 killall legacyScreenSaver 2>/dev/null || true
-echo "Installed. Open System Settings > Screen Saver and choose pipes-mac-saver."
+echo "Installed. Quit System Settings if it is open, so it loads this version. Then open System Settings > Screen Saver and choose pipes-mac-saver."
