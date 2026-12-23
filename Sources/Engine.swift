@@ -18,6 +18,7 @@ struct Settings {
     var speed = 14.0        // cells per second
     var count = 3           // pipes growing at once
     var thickness = 0.20    // pipe radius, in cells
+    var shininess = 0.6     // 0 = matte, 1 = mirror-bright highlights
     var joints = JointStyle.mixed
 }
 

@@ -18,15 +18,17 @@ final class PipeScene: PipeCanvas {
     private var balls: [SCNGeometry] = []
     private var caps: [SCNGeometry] = []
 
-    init(thickness: Double) {
+    init(thickness: Double, shininess: Double) {
         let r = CGFloat(thickness)
+        // Towards 0 the highlight fades out; past 0.6 it is at full strength and only gets tighter.
+        let highlight = NSColor(white: CGFloat(min(1, shininess / 0.6)), alpha: 1)
         for hex in Self.palette {
             let material = SCNMaterial()
             material.lightingModel = .phong
             material.diffuse.contents = Self.color(hex)
             material.ambient.contents = Self.color(hex)
-            material.specular.contents = NSColor.white
-            material.shininess = 0.6
+            material.specular.contents = highlight
+            material.shininess = CGFloat(max(0.05, shininess))
 
             let tube = SCNCylinder(radius: r, height: 1)
             tube.radialSegmentCount = 24

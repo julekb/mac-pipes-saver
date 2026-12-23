@@ -18,7 +18,7 @@ Screenshots are from the browser mockup. The Mac version may differ slightly in 
 3. If asked, install Apple's Command Line Tools, then repeat step 2.
 4. Open System Settings > Screen Saver and choose pipes-mac-saver. If it isn't listed, quit and reopen System Settings.
 
-Options has speed, pipes at once, thickness and joints.
+Options has speed, pipes at once, thickness, shininess and joints.
 
 ## Reinstall or update
 

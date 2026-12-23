@@ -13,6 +13,7 @@ enum Preferences {
         if d.object(forKey: "speed") != nil { s.speed = min(40, max(1, d.double(forKey: "speed"))) }
         if d.object(forKey: "count") != nil { s.count = min(8, max(1, d.integer(forKey: "count"))) }
         if d.object(forKey: "thickness") != nil { s.thickness = min(0.3, max(0.12, d.double(forKey: "thickness"))) }
+        if d.object(forKey: "shininess") != nil { s.shininess = min(1, max(0, d.double(forKey: "shininess"))) }
         s.joints = JointStyle(rawValue: d.integer(forKey: "joints")) ?? .mixed
         return s
     }
@@ -22,6 +23,7 @@ enum Preferences {
         d.set(s.speed, forKey: "speed")
         d.set(s.count, forKey: "count")
         d.set(s.thickness, forKey: "thickness")
+        d.set(s.shininess, forKey: "shininess")
         d.set(s.joints.rawValue, forKey: "joints")
         d.synchronize()
         DistributedNotificationCenter.default().postNotificationName(
@@ -39,6 +41,7 @@ final class OptionsSheet: NSObject {
     private let speed = NSSlider(value: 14, minValue: 1, maxValue: 40, target: nil, action: nil)
     private let count = NSSlider(value: 3, minValue: 1, maxValue: 8, target: nil, action: nil)
     private let thickness = NSSlider(value: 0.2, minValue: 0.12, maxValue: 0.3, target: nil, action: nil)
+    private let shininess = NSSlider(value: 0.6, minValue: 0, maxValue: 1, target: nil, action: nil)
     private let joints = NSPopUpButton(frame: .zero, pullsDown: false)
     private lazy var window = makeWindow()
 
@@ -52,6 +55,7 @@ final class OptionsSheet: NSObject {
         speed.doubleValue = s.speed
         count.integerValue = s.count
         thickness.doubleValue = s.thickness
+        shininess.doubleValue = s.shininess
         joints.selectItem(at: s.joints.rawValue)
     }
 
@@ -59,7 +63,7 @@ final class OptionsSheet: NSObject {
         count.numberOfTickMarks = 8
         count.allowsTickMarkValuesOnly = true
         joints.addItems(withTitles: ["Mixed", "Smooth bends", "Round"]) // same order as JointStyle
-        for slider in [speed, count, thickness] {
+        for slider in [speed, count, thickness, shininess] {
             slider.widthAnchor.constraint(equalToConstant: 220).isActive = true
         }
 
@@ -67,6 +71,7 @@ final class OptionsSheet: NSObject {
             [NSTextField(labelWithString: "Speed:"), speed],
             [NSTextField(labelWithString: "Pipes at once:"), count],
             [NSTextField(labelWithString: "Thickness:"), thickness],
+            [NSTextField(labelWithString: "Shininess:"), shininess],
             [NSTextField(labelWithString: "Joints:"), joints]
         ])
         grid.column(at: 0).xPlacement = .trailing
@@ -100,6 +105,7 @@ final class OptionsSheet: NSObject {
         s.speed = speed.doubleValue
         s.count = count.integerValue
         s.thickness = thickness.doubleValue
+        s.shininess = shininess.doubleValue
         s.joints = JointStyle(rawValue: joints.indexOfSelectedItem) ?? .mixed
         Preferences.save(s)
         close()

@@ -73,7 +73,7 @@ final class PipesMacSaverView: ScreenSaverView {
         tearDown()
         guard bounds.width > 0, bounds.height > 0 else { return }
         let settings = Preferences.load()
-        let pipes = PipeScene(thickness: settings.thickness)
+        let pipes = PipeScene(thickness: settings.thickness, shininess: settings.shininess)
         let view = SCNView(frame: bounds)
         view.autoresizingMask = [.width, .height]
         view.backgroundColor = .black
